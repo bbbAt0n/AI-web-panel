@@ -45,14 +45,41 @@ class Ollama:
             timeout=httpx.Timeout(600, connect=10),
         )
 
+    async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
+        try:
+            response = await self.client.request(method, path, **kwargs)
+            response.raise_for_status()
+            return response
+        except httpx.HTTPStatusError as exc:
+            detail = ""
+            try:
+                detail = str(exc.response.json().get("error") or "")
+            except Exception:
+                detail = exc.response.text.strip()
+            if exc.response.status_code == 404:
+                raise PanelError(
+                    "model_not_found",
+                    detail or "Запрошенная модель не найдена в Ollama.",
+                    404,
+                ) from exc
+            raise PanelError(
+                "ollama_error",
+                detail or f"Ошибка локального сервера Ollama ({exc.response.status_code}).",
+                502,
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise PanelError(
+                "ollama_unavailable",
+                "Локальный сервер Ollama (127.0.0.1:11434) не запущен. Запустите Ollama или выберите RAG Lab (Контекст).",
+                503,
+            ) from exc
+
     async def residents(self) -> list[dict]:
-        response = await self.client.get("/api/ps")
-        response.raise_for_status()
+        response = await self._request("GET", "/api/ps")
         return response.json().get("models", [])
 
     async def tags(self) -> list[dict]:
-        response = await self.client.get("/api/tags")
-        response.raise_for_status()
+        response = await self._request("GET", "/api/tags")
         return response.json().get("models", [])
 
     async def chat(
@@ -74,17 +101,16 @@ class Ollama:
                 "temperature": temperature,
             },
         }
-        response = await self.client.post("/api/chat", json=payload, timeout=300)
-        response.raise_for_status()
+        response = await self._request("POST", "/api/chat", json=payload, timeout=300)
         return response.json()
 
     async def embed(self, text: str | list[str], model: str = EMBED_MODEL) -> list[list[float]]:
-        response = await self.client.post(
+        response = await self._request(
+            "POST",
             "/api/embed",
             json={"model": model, "input": text},
             timeout=120,
         )
-        response.raise_for_status()
         embeddings = response.json().get("embeddings") or []
         if not embeddings:
             raise PanelError("embed_failed", "Ollama returned empty embeddings.", 502)
@@ -100,8 +126,7 @@ class Ollama:
         path = "/api/embed" if model == EMBED_MODEL else "/api/generate"
         payload: dict = {"model": model, "keep_alive": 0}
         payload.update({"input": ""} if path.endswith("embed") else {"stream": False})
-        response = await self.client.post(path, json=payload, timeout=60)
-        response.raise_for_status()
+        response = await self._request("POST", path, json=payload, timeout=60)
         for _ in range(60):
             if not any(
                 item.get("name", item.get("model")) == model
@@ -124,8 +149,7 @@ class Ollama:
             "think": False,
             "options": {"num_ctx": context_size(context)},
         }
-        response = await self.client.post("/api/generate", json=payload, timeout=180)
-        response.raise_for_status()
+        response = await self._request("POST", "/api/generate", json=payload, timeout=180)
         if not any(
             item.get("name", item.get("model")) == model
             for item in await self.residents()

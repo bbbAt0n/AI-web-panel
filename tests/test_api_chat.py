@@ -1,10 +1,11 @@
 """Тесты для Лабораторной работы 1: FastAPI-шлюз, клиент Ollama и маршруты чата."""
 
+import httpx
 from fastapi.testclient import TestClient
 
 from ai_web_panel.errors import PanelError
 from ai_web_panel.gateway import create_gateway
-from ai_web_panel.ollama import CHAT_MODEL, context_size
+from ai_web_panel.ollama import CHAT_MODEL, Ollama, context_size
 
 
 class StubOllama:
@@ -69,3 +70,33 @@ def test_chat_completions_and_origin_guard():
     blocked = client.get("/api/health", headers={"Origin": "https://evil.example"})
     assert blocked.status_code == 403
     assert blocked.json()["error"]["code"] == "origin_denied"
+
+
+def test_chat_returns_clean_503_when_ollama_offline():
+    def fail_connect(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("All connection attempts failed", request=request)
+
+    runtime = Ollama(client=httpx.AsyncClient(transport=httpx.MockTransport(fail_connect), base_url="http://127.0.0.1:11434"))
+    client = TestClient(create_gateway(runtime=runtime))
+
+    reply = client.post(
+        "/api/chat/completions",
+        json={"model": CHAT_MODEL, "messages": [{"role": "user", "content": "Привет"}]},
+    )
+    assert reply.status_code == 503
+    assert reply.json()["error"]["code"] == "ollama_unavailable"
+
+
+def test_chat_returns_404_when_model_missing():
+    def missing_model(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": "model 'qwen3:14b' not found"}, request=request)
+
+    runtime = Ollama(client=httpx.AsyncClient(transport=httpx.MockTransport(missing_model), base_url="http://127.0.0.1:11434"))
+    client = TestClient(create_gateway(runtime=runtime))
+
+    reply = client.post(
+        "/api/chat/completions",
+        json={"model": CHAT_MODEL, "messages": [{"role": "user", "content": "Привет"}]},
+    )
+    assert reply.status_code == 404
+    assert reply.json()["error"]["code"] == "model_not_found"
