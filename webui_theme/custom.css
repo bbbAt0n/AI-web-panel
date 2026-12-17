@@ -1,0 +1,293 @@
+/* ==========================================================================
+   AI Web Panel — Пользовательская тема для Open WebUI
+   Тёплая светлая/тёмная палитра + изумрудный акцент
+   ========================================================================== */
+
+:root {
+  --brand-accent: #10b981;
+  --brand-accent-hover: #059669;
+  --brand-accent-light: rgba(16, 185, 129, 0.12);
+  --brand-accent-ring: 0 0 0 1.5px rgba(16, 185, 129, 0.45);
+
+  --font-serif: "Newsreader", "Merriweather", "Georgia", serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --color-gray-50: #faf9f5;
+  --color-gray-100: #f3f1ea;
+  --color-gray-200: #e6e4dc;
+  --color-gray-300: #d6d3c7;
+  --color-gray-400: #a3a093;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+  --color-gray-950: #09090b;
+}
+
+html.dark {
+  --color-gray-50: #ffffff;
+  --color-gray-100: #f5f5f4;
+  --color-gray-200: #e7e5e4;
+  --color-gray-300: #d6d3d1;
+  --color-gray-400: #a8a29e;
+  --color-gray-500: #78716c;
+  --color-gray-600: #57534e;
+  --color-gray-700: #3c3835;
+
+  --color-gray-800: #262522;
+  --color-gray-850: #1e1d1a;
+  --color-gray-900: #181715;
+  --color-gray-950: #121110;
+}
+
+body {
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .chat-title, #sidebar-webui-name {
+  font-family: var(--font-serif) !important;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+
+pre, code {
+  font-family: var(--font-mono) !important;
+}
+
+html.dark body,
+html.dark #app,
+html.dark main,
+html.dark .bg-gray-900 {
+  background-color: #181715 !important;
+  color: #f5f5f4 !important;
+}
+
+html.dark #sidebar,
+html.dark aside,
+html.dark .bg-gray-950 {
+  background-color: #121110 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+html.light body,
+html.light #app,
+html.light main,
+html.light .bg-gray-50 {
+  background-color: #faf9f5 !important;
+  color: #18181b !important;
+}
+
+html.light #sidebar,
+html.light aside {
+  background-color: #f3f1ea !important;
+  border-right: 1px solid #e6e4dc !important;
+}
+
+html.dark #sidebar-webui-name {
+  color: #f5f5f4 !important;
+}
+
+html.dark #sidebar a,
+html.dark #sidebar button:not(#send-message-button) {
+  color: #d6d3d1 !important;
+}
+
+html.dark #sidebar a:hover,
+html.dark #sidebar button:not(#send-message-button):hover {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+#sidebar-new-chat-button {
+  border-radius: 12px !important;
+  transition: all 0.15s ease !important;
+}
+
+html.dark #sidebar-new-chat-button {
+  color: #f5f5f4 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark #sidebar-new-chat-button:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+}
+
+html.light #sidebar-new-chat-button {
+  color: #18181b !important;
+  background: #ffffff !important;
+  border: 1px solid #e6e4dc !important;
+}
+
+.sidebar-chat-item.selected,
+.sidebar-chat-item[data-selected="true"],
+#sidebar-chat-item.selected {
+  border-left: 2px solid var(--brand-accent) !important;
+  background: rgba(16, 185, 129, 0.08) !important;
+  color: #ffffff !important;
+}
+
+.user-message {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.light .user-message [class*="bg-gray-50"],
+html.light .user-message [class*="rounded-3xl"] {
+  background-color: #edeae2 !important;
+  border: 1px solid #dfdbd0 !important;
+  color: #18181b !important;
+}
+
+#message-input-container {
+  border-radius: 22px !important;
+  padding: 10px 14px 8px 14px !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+html.dark #message-input-container {
+  background-color: #22211e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+html.light #message-input-container {
+  background-color: #ffffff !important;
+  border: 1px solid #e2dfd7 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+}
+
+#message-input-container:focus-within {
+  border-color: var(--brand-accent) !important;
+  box-shadow: var(--brand-accent-ring), 0 8px 30px rgba(0, 0, 0, 0.3) !important;
+}
+
+#chat-input-container,
+div:has(> #chat-textarea) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+textarea,
+#chat-textarea {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  font-size: 0.95rem !important;
+  line-height: 1.5 !important;
+  caret-color: var(--brand-accent) !important;
+  resize: none !important;
+}
+
+html.dark textarea,
+html.dark #chat-textarea {
+  color: #f5f5f4 !important;
+}
+
+html.dark textarea::placeholder {
+  color: #78716c !important;
+}
+
+html.light textarea {
+  color: #18181b !important;
+}
+
+html.light textarea::placeholder {
+  color: #a3a093 !important;
+}
+
+#send-message-button {
+  background: var(--brand-accent) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  transition: all 0.15s var(--ease-spring) !important;
+}
+
+#send-message-button:hover:not(:disabled) {
+  background: var(--brand-accent-hover) !important;
+  transform: scale(1.05) !important;
+}
+
+div:has(> [role="list"]),
+div[role="list"],
+.h-36,
+.max-h-36 {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+button[role="listitem"].waterfall {
+  border-radius: 12px !important;
+  padding: 8px 14px !important;
+  margin-bottom: 6px !important;
+  transition: all 0.18s var(--ease-spring) !important;
+  cursor: pointer !important;
+}
+
+html.dark button[role="listitem"].waterfall {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #d6d3d1 !important;
+}
+
+html.dark button[role="listitem"].waterfall:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+html.light button[role="listitem"].waterfall {
+  background: #ffffff !important;
+  border: 1px solid #e4e2dc !important;
+  color: #27272a !important;
+}
+
+html.light button[role="listitem"].waterfall:hover {
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  background: #fafaf9 !important;
+  transform: translateY(-1px) !important;
+}
+
+.prose, .markdown-prose {
+  line-height: 1.7 !important;
+  font-size: 1rem !important;
+}
+
+.prose pre,
+.markdown-prose pre {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #11100f !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 135, 130, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-accent);
+}

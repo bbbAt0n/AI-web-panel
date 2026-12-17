@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets & Local State
+.env
+.env.*
+*.log
+.local/
+.models/
+
+# Heavy ML Weights & Media Binaries
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+*.bin
+mobileclip*.ts
+*.mp4
+*.wav
+*.mp3
+*.webm
