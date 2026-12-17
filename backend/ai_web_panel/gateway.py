@@ -102,6 +102,7 @@ def create_gateway(
     stt_provider=None,
     speech_service=None,
     vision_service=None,
+    lipsync_service=None,
 ):
     runtime = runtime or Ollama()
     app = create_app(
@@ -110,6 +111,7 @@ def create_gateway(
         stt_provider=stt_provider,
         speech_service=speech_service,
         vision_service=vision_service,
+        lipsync_service=lipsync_service,
     )
     app.title = "AI Web Panel Gateway"
     app.add_middleware(LocalOrigins)

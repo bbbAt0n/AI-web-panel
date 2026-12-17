@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 
 from .audio import MAX_AUDIO_BYTES
 from .errors import PanelError
+from .lipsync import LipsyncGenerateRequest, LipsyncService
 from .ollama import CHAT_MODEL, EMBED_MODEL, Ollama
 from .rag import RagService
 from .speech_text import prepare_speech
@@ -64,18 +65,21 @@ def create_app(
     stt_provider: TranscriptionProvider | None = None,
     speech_service: SpeechService | None = None,
     vision_service: VisionService | None = None,
+    lipsync_service: LipsyncService | None = None,
 ) -> FastAPI:
     ollama = runtime or Ollama()
     rag = rag_service or RagService(runtime=ollama)
     stt = stt_provider or LocalWhisperProvider()
     speech = speech_service or SpeechService()
     vision = vision_service or VisionService()
+    lipsync = lipsync_service or LipsyncService(speech=speech)
     application = FastAPI(title="AI Web Panel", version="0.1.0")
     application.state.ollama = ollama
     application.state.rag = rag
     application.state.stt = stt
     application.state.speech = speech
     application.state.vision = vision
+    application.state.lipsync = lipsync
 
     @application.exception_handler(PanelError)
     async def panel_error(_request, error: PanelError):
@@ -194,6 +198,22 @@ def create_app(
     @application.post("/api/vision/detect")
     async def vision_detect(payload: VisionRequest):
         return await vision.detect(payload)
+
+    @application.get("/api/lipsync/health")
+    def lipsync_health():
+        return lipsync.health()
+
+    @application.post("/api/lipsync/generate")
+    async def lipsync_generate(payload: LipsyncGenerateRequest):
+        return await lipsync.generate(payload)
+
+    @application.get("/api/lipsync/jobs/{job_id}")
+    def lipsync_job(job_id: str):
+        return lipsync.get_job(job_id)
+
+    @application.get("/api/lipsync/video/{job_id}.mp4")
+    def lipsync_video(job_id: str):
+        return FileResponse(lipsync.video_path(job_id), media_type="video/mp4")
 
     return application
 
