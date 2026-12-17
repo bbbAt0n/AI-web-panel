@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 
 from .errors import PanelError
 from .ollama import CHAT_MODEL, EMBED_MODEL, Ollama
+from .rag import RagService
 
 
 class ChatMessageIn(BaseModel):
@@ -27,10 +28,18 @@ class ChatCompletionRequest(BaseModel):
     think: bool = False
 
 
-def create_app(runtime: Ollama | None = None) -> FastAPI:
+class RagQueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=2000)
+    top_k: int = Field(default=4, ge=1, le=20)
+
+
+def create_app(runtime: Ollama | None = None, rag_service: RagService | None = None) -> FastAPI:
     ollama = runtime or Ollama()
+    rag = rag_service or RagService(runtime=ollama)
     application = FastAPI(title="AI Web Panel", version="0.1.0")
     application.state.ollama = ollama
+    application.state.rag = rag
 
     @application.exception_handler(PanelError)
     async def panel_error(_request, error: PanelError):
@@ -96,6 +105,10 @@ def create_app(runtime: Ollama | None = None) -> FastAPI:
             "model": result.get("model", payload.model),
             "choices": [{"index": 0, "message": {"role": "assistant", "content": content}}],
         }
+
+    @application.post("/api/rag/query")
+    async def rag_query(payload: RagQueryRequest):
+        return await rag.query(payload.question, top_k=payload.top_k)
 
     return application
 
