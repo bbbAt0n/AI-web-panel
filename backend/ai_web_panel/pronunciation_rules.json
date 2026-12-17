@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "language": "ru",
+  "policy": "Явный список правил произношения технических терминов для русского TTS.",
+  "rules": [
+    {"id": "with12gb", "pattern": "с[ \\t]+12[ \\t]+GB", "replacement": "с двенадцатью гигабайтами", "enabled": true},
+    {"id": "with32gb", "pattern": "с[ \\t]+32[ \\t]+GB", "replacement": "с тридцатью двумя гигабайтами", "enabled": true},
+    {"id": "rtx4070", "pattern": "RTX[ \\t]+4070", "replacement": "эр ти икс четыре тысячи семьдесят", "enabled": true},
+    {"id": "12gb", "pattern": "12[ \\t]+GB", "replacement": "двенадцать гигабайт", "enabled": true},
+    {"id": "32gb", "pattern": "32[ \\t]+GB", "replacement": "тридцать два гигабайта", "enabled": true},
+    {"id": "whisper", "pattern": "Whisper", "replacement": "Уиспер", "enabled": true},
+    {"id": "api", "pattern": "API", "replacement": "эй пи ай", "enabled": true},
+    {"id": "rag", "pattern": "RAG", "replacement": "раг", "enabled": true},
+    {"id": "yolo", "pattern": "YOLO", "replacement": "йоло", "enabled": true}
+  ]
+}

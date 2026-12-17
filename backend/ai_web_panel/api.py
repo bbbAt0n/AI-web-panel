@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, File, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from .audio import MAX_AUDIO_BYTES
 from .errors import PanelError
 from .ollama import CHAT_MODEL, EMBED_MODEL, Ollama
 from .rag import RagService
+from .speech_text import prepare_speech
+from .stt import LocalWhisperProvider, TranscriptionProvider
+from .tts import SpeechService
+
+ALLOWED_AUDIO_EXTENSIONS = {".wav", ".webm", ".ogg", ".mp3", ".m4a", ".flac", ".mp4"}
 
 
 class ChatMessageIn(BaseModel):
@@ -34,12 +43,35 @@ class RagQueryRequest(BaseModel):
     top_k: int = Field(default=4, ge=1, le=20)
 
 
-def create_app(runtime: Ollama | None = None, rag_service: RagService | None = None) -> FastAPI:
+class SpeechPrepareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=4000)
+    normalize: bool = True
+
+
+class SynthesisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2400)
+    provider: str | None = None
+    voice_id: str | None = None
+    normalize: bool = True
+
+
+def create_app(
+    runtime: Ollama | None = None,
+    rag_service: RagService | None = None,
+    stt_provider: TranscriptionProvider | None = None,
+    speech_service: SpeechService | None = None,
+) -> FastAPI:
     ollama = runtime or Ollama()
     rag = rag_service or RagService(runtime=ollama)
+    stt = stt_provider or LocalWhisperProvider()
+    speech = speech_service or SpeechService()
     application = FastAPI(title="AI Web Panel", version="0.1.0")
     application.state.ollama = ollama
     application.state.rag = rag
+    application.state.stt = stt
+    application.state.speech = speech
 
     @application.exception_handler(PanelError)
     async def panel_error(_request, error: PanelError):
@@ -109,6 +141,47 @@ def create_app(runtime: Ollama | None = None, rag_service: RagService | None = N
     @application.post("/api/rag/query")
     async def rag_query(payload: RagQueryRequest):
         return await rag.query(payload.question, top_k=payload.top_k)
+
+    @application.get("/api/voice/health")
+    def voice_health():
+        result = stt.health()
+        result["tts"] = speech.capabilities()
+        return result
+
+    @application.post("/api/voice/transcribe")
+    async def voice_transcribe(audio: UploadFile = File(...)):
+        try:
+            if Path(audio.filename or "").suffix.lower() not in ALLOWED_AUDIO_EXTENSIONS:
+                raise PanelError(
+                    "unsupported_format",
+                    "Используйте WAV, WebM, Ogg, MP3, M4A или FLAC.",
+                    415,
+                )
+            data = await audio.read(MAX_AUDIO_BYTES + 1)
+            if not data:
+                raise PanelError("empty_audio", "Аудиозапись пуста.")
+            if len(data) > MAX_AUDIO_BYTES:
+                raise PanelError("audio_too_large", "Размер аудио не должен превышать 20 МиБ.", 413)
+            return await run_in_threadpool(stt.transcribe, data)
+        finally:
+            await audio.close()
+
+    @application.post("/api/voice/prepare")
+    def voice_prepare(payload: SpeechPrepareRequest):
+        return prepare_speech(payload.text, normalize=payload.normalize)
+
+    @application.post("/api/voice/synthesize")
+    async def voice_synthesize(payload: SynthesisRequest):
+        return await speech.synthesize(
+            payload.text,
+            provider=payload.provider,
+            voice_id=payload.voice_id,
+            normalize=payload.normalize,
+        )
+
+    @application.get("/api/voice/audio/{job_id}.wav")
+    def voice_audio(job_id: str):
+        return FileResponse(speech.audio_path(job_id), media_type="audio/wav")
 
     return application
 

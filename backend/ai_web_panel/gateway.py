@@ -96,9 +96,19 @@ async def until_disconnect(request: Request, awaitable):
         await asyncio.gather(watcher, return_exceptions=True)
 
 
-def create_gateway(runtime: Ollama | None = None):
+def create_gateway(
+    runtime: Ollama | None = None,
+    rag_service=None,
+    stt_provider=None,
+    speech_service=None,
+):
     runtime = runtime or Ollama()
-    app = create_app(runtime=runtime)
+    app = create_app(
+        runtime=runtime,
+        rag_service=rag_service,
+        stt_provider=stt_provider,
+        speech_service=speech_service,
+    )
     app.title = "AI Web Panel Gateway"
     app.add_middleware(LocalOrigins)
     gpu_lock = asyncio.Lock()
