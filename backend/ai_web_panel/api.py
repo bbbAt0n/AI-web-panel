@@ -18,6 +18,7 @@ from .rag import RagService
 from .speech_text import prepare_speech
 from .stt import LocalWhisperProvider, TranscriptionProvider
 from .tts import SpeechService
+from .vision_detect import VisionRequest, VisionService
 
 ALLOWED_AUDIO_EXTENSIONS = {".wav", ".webm", ".ogg", ".mp3", ".m4a", ".flac", ".mp4"}
 
@@ -62,16 +63,19 @@ def create_app(
     rag_service: RagService | None = None,
     stt_provider: TranscriptionProvider | None = None,
     speech_service: SpeechService | None = None,
+    vision_service: VisionService | None = None,
 ) -> FastAPI:
     ollama = runtime or Ollama()
     rag = rag_service or RagService(runtime=ollama)
     stt = stt_provider or LocalWhisperProvider()
     speech = speech_service or SpeechService()
+    vision = vision_service or VisionService()
     application = FastAPI(title="AI Web Panel", version="0.1.0")
     application.state.ollama = ollama
     application.state.rag = rag
     application.state.stt = stt
     application.state.speech = speech
+    application.state.vision = vision
 
     @application.exception_handler(PanelError)
     async def panel_error(_request, error: PanelError):
@@ -182,6 +186,14 @@ def create_app(
     @application.get("/api/voice/audio/{job_id}.wav")
     def voice_audio(job_id: str):
         return FileResponse(speech.audio_path(job_id), media_type="audio/wav")
+
+    @application.get("/api/vision/health")
+    def vision_health():
+        return vision.health()
+
+    @application.post("/api/vision/detect")
+    async def vision_detect(payload: VisionRequest):
+        return await vision.detect(payload)
 
     return application
 
